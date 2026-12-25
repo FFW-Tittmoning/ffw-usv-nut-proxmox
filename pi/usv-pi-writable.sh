@@ -60,6 +60,7 @@ write_state() {
   [ "$was_ro" -eq 1 ] && mount -o remount,rw "$BOOT_DIR"
   echo "$1" > "$STATE_FILE"
   [ "$was_ro" -eq 1 ] && mount -o remount,ro "$BOOT_DIR"
+  return 0   # sonst liefert die Zeile darueber bei was_ro=0 den Wert 1 und "set -e" bricht den Aufrufer ab
 }
 
 clear_state() {
@@ -69,6 +70,7 @@ clear_state() {
   [ "$was_ro" -eq 1 ] && mount -o remount,rw "$BOOT_DIR"
   rm -f "$STATE_FILE"
   [ "$was_ro" -eq 1 ] && mount -o remount,ro "$BOOT_DIR"
+  return 0   # sonst liefert die Zeile darueber bei was_ro=0 den Wert 1 und "set -e" bricht den Aufrufer ab
 }
 
 print_status() {
