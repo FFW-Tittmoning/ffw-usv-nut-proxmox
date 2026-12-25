@@ -81,16 +81,32 @@ Liegt auch als fertige Datei im Repo: [pi/kuma-ups-heartbeat.sh](../pi/kuma-ups-
 UPS="apc2200@localhost"
 KUMA_URL="http://<kuma-ip>:3001/api/push/<token>"
 
-if upsc "$UPS" ups.status 2>/dev/null | grep -q "OB"; then
-  curl -s "${KUMA_URL}?status=down&msg=USV+auf+Batterie&ping=" >/dev/null
-else
-  curl -s "${KUMA_URL}?status=up&msg=OK&ping=" >/dev/null
-fi
+# Bis zu 3 Versuche: ein kurzer Aussetzer (z.B. Neustart des Treibers) soll
+# keinen Fehlalarm ausloesen.
+STATUS=""
+for attempt in 1 2 3; do
+  STATUS=$(upsc "$UPS" ups.status 2>/dev/null) && break
+  STATUS=""
+  [ "$attempt" -lt 3 ] && sleep 5
+done
+
+# "up" nur bei bestaetigtem Netzbetrieb (OL). Ist die USV nicht abfragbar
+# (Kabel, Treiber, upsd) oder der Status unbekannt, ist die Ueberwachung
+# ausgefallen - das muss Kuma als "down" sehen, nicht als "OK".
+case " $STATUS " in
+  *" OB "*) curl -s "${KUMA_URL}?status=down&msg=USV+auf+Batterie&ping=" >/dev/null ;;
+  *" OL "*) curl -s "${KUMA_URL}?status=up&msg=OK&ping=" >/dev/null ;;
+  *)        curl -s "${KUMA_URL}?status=down&msg=USV-Status+nicht+abfragbar&ping=" >/dev/null ;;
+esac
 ```
 
 ```bash
 sudo chmod +x /usr/local/bin/kuma-ups-heartbeat.sh
 ```
+
+`up` wird nur bei bestaetigtem Netzbetrieb (`OL`) gemeldet. Laesst sich die
+USV nicht abfragen (Kabel, Treiber oder `upsd` ausgefallen), meldet das Script
+nach drei Versuchen `down` mit dem Text "USV-Status nicht abfragbar".
 
 ### Cron-Job
 
@@ -233,7 +249,10 @@ doch noch umsetzen.
    ```bash
    /usr/local/bin/kuma-ups-heartbeat.sh
    ```
-   Kuma-Dashboard sollte "up" zeigen.
+   Kuma-Dashboard sollte "up" zeigen. Gegenprobe fuer eine nicht
+   abfragbare USV (`nut-server` kurz stoppen, danach wieder starten;
+   in dieser Zeit ist die USV-Ueberwachung auch fuer Proxmox unterbrochen):
+   das Dashboard sollte nach rund 10 Sekunden "down" zeigen.
 3. Erst danach im Rahmen des ohnehin geplanten kontrollierten Shutdown-Tests
    (`proxmox/SETUP.md`, Abschnitt "Kontrollierter Test") mitpruefen, ob der
    Alarm bei echtem simuliertem `upsmon -c fsd` (auf Proxmox ausgefuehrt)
