@@ -155,6 +155,14 @@ NOTIFYFLAG LOWBATT SYSLOG+WALL+EXEC
 NOTIFYFLAG ONLINE SYSLOG+WALL+EXEC
 ```
 
+Die Datei enthaelt das NUT-Passwort und darf nur fuer root und die Gruppe
+`nut` lesbar sein:
+
+```bash
+sudo chown root:nut /etc/nut/upsmon.conf
+sudo chmod 640 /etc/nut/upsmon.conf
+```
+
 ### Notify-Script
 
 Liegt auch als fertige Datei im Repo: [pi/nut-kuma-notify.sh](../pi/nut-kuma-notify.sh)
