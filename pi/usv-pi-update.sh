@@ -105,6 +105,30 @@ cmd_begin() {
   fi
 }
 
+# Bricht 'apply' ab (z.B. apt-Fehler, Netz weg), wuerde "set -e" das Script
+# beenden, bevor der Schreibschutz wieder eingeschaltet ist - der Pi bliebe
+# unbemerkt beschreibbar. Deshalb als EXIT-Trap in cmd_apply registriert.
+APPLY_COMPLETE=0
+BOOTRO_WAS_ACTIVE=0
+restore_protection_after_failure() {
+  if [ "$APPLY_COMPLETE" -ne 1 ]; then
+    {
+      echo ""
+      echo "!!! FEHLER: Der Update-Lauf ist abgebrochen (Ursache siehe Meldungen darueber)."
+      echo "!!! Stelle den Schreibschutz wieder her. Das System kann unvollstaendig"
+      echo "!!! aktualisiert sein. Zum Wiederholen nach dem Reboot: sudo $0 begin"
+    } >&2
+    clear_state || true
+    if [ "$BOOTRO_WAS_ACTIVE" -eq 1 ]; then
+      raspi-config nonint enable_bootro || echo "!!! enable_bootro fehlgeschlagen - bitte pruefen: sudo $0 status" >&2
+      mount -o remount,ro "$BOOT_DIR" || true
+    fi
+    raspi-config nonint enable_overlayfs || echo "!!! enable_overlayfs fehlgeschlagen - bitte pruefen: sudo $0 status" >&2
+    echo "!!! Bitte jetzt rebooten, damit OverlayFS/Boot-RO wieder aktiv werden." >&2
+  fi
+  return 0
+}
+
 cmd_apply() {
   require_root
   if [ ! -f "$STATE_FILE" ]; then
@@ -124,7 +148,8 @@ cmd_apply() {
 
   echo "OverlayFS ist inaktiv (live), fahre fort."
 
-  BOOTRO_WAS_ACTIVE=0
+  trap restore_protection_after_failure EXIT
+
   if [ "$(bootro_now)" -eq 0 ]; then
     BOOTRO_WAS_ACTIVE=1
     echo "Deaktiviere Boot-Partition-Schreibschutz (fstab, persistent)..."
@@ -153,6 +178,7 @@ cmd_apply() {
   echo ""
   echo "Aktiviere OverlayFS wieder (wirkt erst nach Reboot)..."
   raspi-config nonint enable_overlayfs
+  APPLY_COMPLETE=1   # Schreibschutz ist wieder eingerichtet, der Trap hat nichts mehr zu tun
 
   clear_state
 
