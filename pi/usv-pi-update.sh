@@ -111,6 +111,9 @@ cmd_begin() {
 APPLY_COMPLETE=0
 BOOTRO_WAS_ACTIVE=0
 restore_protection_after_failure() {
+  # Ist die SSH-Verbindung weg, scheitert jede Ausgabe (SIGPIPE/EIO). Das darf
+  # die Wiederherstellung des Schreibschutzes nicht abbrechen.
+  set +e; trap '' PIPE HUP
   if [ "$APPLY_COMPLETE" -ne 1 ]; then
     {
       echo ""
