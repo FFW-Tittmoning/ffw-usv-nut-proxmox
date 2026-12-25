@@ -122,9 +122,16 @@ Auf dem Pi dann an den richtigen Ort verschieben (Owner/Rechte beachten):
 
 ```bash
 sudo mv /tmp/nut.conf /tmp/ups.conf /tmp/upsd.users /tmp/upsd.conf /tmp/upsmon.conf /etc/nut/
-sudo chown root:nut /etc/nut/upsd.users
-sudo chmod 640 /etc/nut/upsd.users
+sudo chown root:nut /etc/nut/{nut,ups,upsd,upsmon}.conf /etc/nut/upsd.users
+sudo chmod 640 /etc/nut/{nut,ups,upsd,upsmon}.conf /etc/nut/upsd.users
 ```
+
+`mv` behaelt Besitzer und Rechte der kopierten Dateien - ohne diese beiden
+Befehle gehoerten sie weiter dem Login-User und waeren in der Regel fuer alle
+lesbar. `upsd.users` **und** `upsmon.conf` enthalten das NUT-Passwort,
+ausserdem fuehrt `upsmon` das `SHUTDOWNCMD` aus `upsmon.conf` als root aus.
+Kontrolle: `ls -l /etc/nut/` muss fuer alle fuenf Dateien
+`-rw-r----- root nut` zeigen.
 
 In `/etc/nut/upsd.conf` noch `PI_IP` durch die feste IP des Pi ersetzen,
 und in `upsd.users` / `upsmon.conf` `CHANGE_ME` durch ein echtes generiertes
@@ -192,7 +199,15 @@ apt install -y nut-client
 ```
 
 Dann `proxmox/nut.conf` und `proxmox/upsmon.conf` nach `/etc/nut/`
-kopieren, `PI_IP` und `CHANGE_ME` anpassen, und mit
+kopieren, `PI_IP` und `CHANGE_ME` anpassen, Besitzer und Rechte setzen
+(`upsmon.conf` enthaelt das NUT-Passwort):
+
+```bash
+chown root:nut /etc/nut/nut.conf /etc/nut/upsmon.conf
+chmod 640 /etc/nut/nut.conf /etc/nut/upsmon.conf
+```
+
+und mit
 
 ```bash
 upsc apc2200@PI_IP

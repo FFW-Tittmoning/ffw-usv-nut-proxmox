@@ -70,6 +70,14 @@ SHUTDOWNCMD "/sbin/shutdown -h now"
 - `<PI_IP>` = aktuelle IP des Pi
 - `<passwort>` = aus `/etc/nut/upsd.users` auf dem Pi
 
+Besitzer und Rechte setzen - `upsmon.conf` enthaelt das NUT-Passwort und das
+als root ausgefuehrte `SHUTDOWNCMD`:
+
+```bash
+chown root:nut /etc/nut/nut.conf /etc/nut/upsmon.conf
+chmod 640 /etc/nut/nut.conf /etc/nut/upsmon.conf
+```
+
 ## Schritt 3: Verbindung verifizieren (VOR dem Dienst-Start)
 
 ```bash
